@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DARKNET INTEL // Cybersecurity Analytics Suite</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07070b; --bg-2:#0d0d14; --panel:#11111a; --panel-2:#161622;
+  --border:#1f1f2e; --border-bright:#2e2e44;
+  --fg:#e6e6f0; --muted:#7a7a8f; --muted-2:#4d4d62;
+  --accent:#ff6b1a; --accent-2:#ffae3d; --accent-3:#ff2e63;
+  --success:#3dd68c; --info:#00d9ff; --danger:#ff3860; --warning:#ffd23f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--fg);font-family:'Space Grotesk',sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* === Boot Sequence === */
+#boot-screen{position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px;transition:opacity .8s ease,visibility .8s}
+#boot-screen.done{opacity:0;visibility:hidden;pointer-events:none}
+.boot-logo{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:12px;letter-spacing:6px;margin-bottom:30px;text-shadow:0 0 20px rgba(255,107,26,.6)}
+.boot-bar{width:340px;height:2px;background:#1a1a24;border-radius:1px;overflow:hidden;position:relative}
+.boot-bar::after{content:'';position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));animation:bootload 2.2s ease-out forwards;width:0}
+@keyframes bootload{0%{width:0}60%{width:70%}100%{width:100%}}
+.boot-log{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:18px;height:120px;width:340px;overflow:hidden;line-height:1.7}
+.boot-log div{opacity:0;animation:fadein .3s forwards}
+.boot-log div.ok{color:var(--success)}
+.boot-log div.warn{color:var(--warning)}
+.boot-log div.info{color:var(--info)}
+@keyframes fadein{to{opacity:1}}
+.boot-enter{margin-top:30px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-2);letter-spacing:2px;opacity:0;animation:fadein 1s forwards 2s;cursor:pointer;border:1px solid var(--accent);padding:10px 22px;background:rgba(255,107,26,.05);transition:all .2s}
+.boot-enter:hover{background:var(--accent);color:#000}
+
+/* === Background === */
+.bg-fx{position:fixed;inset:0;pointer-events:none;z-index:0}
+.bg-fx::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 50% at 15% 10%,rgba(255,107,26,.10),transparent 60%),radial-gradient(ellipse 60% 50% at 85% 80%,rgba(255,46,99,.08),transparent 60%),radial-gradient(ellipse 100% 50% at 50% 110%,rgba(0,217,255,.04),transparent 60%)}
+.bg-fx::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse at center,black 30%,transparent 80%)}
+#particle-bg{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5}
+
+/* === Navigation === */
+.app{position:relative;z-index:10;max-width:1680px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:100vh}
+.topnav{display:flex;align-items:center;gap:18px;padding:12px 18px;background:linear-gradient(180deg,rgba(17,17,26,.85),rgba(13,13,20,.85));border:1px solid var(--border);border-radius:6px;backdrop-filter:blur(10px);position:relative;overflow:hidden}
+.topnav::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:scan 6s linear infinite}
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.logo-mark{width:36px;height:36px;position:relative;background:conic-gradient(from 0deg,var(--accent),var(--accent-3),var(--accent));border-radius:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(255,107,26,.4);animation:spin-slow 12s linear infinite}
+.logo-mark::before{content:'';position:absolute;inset:3px;background:var(--bg);border-radius:4px}
+.logo-mark::after{content:'◆';position:relative;z-index:1;color:var(--accent);font-size:16px;font-weight:bold;animation:spin-slow 12s linear infinite reverse}
+@keyframes spin-slow{to{transform:rotate(360deg)}}
+.brand h1{font-size:17px;font-weight:700;letter-spacing:.5px;background:linear-gradient(90deg,#fff,#b8b8d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+.nav-tabs{display:flex;gap:4px;margin-left:24px}
+.nav-tab{padding:8px 14px;background:transparent;border:1px solid transparent;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;border-radius:4px;transition:all .15s;text-transform:uppercase}
+.nav-tab:hover{color:var(--fg);background:var(--bg-2)}
+.nav-tab.active{color:var(--accent-2);background:rgba(255,107,26,.08);border-color:rgba(255,107,26,.3)}
+.nav-stats{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.h-stat{padding:6px 12px;background:var(--bg-2);border:1px solid var(--border);border-radius:4px;display:flex;flex-direction:column;gap:1px;min-width:90px;transition:all .2s}
+.h-stat:hover{border-color:var(--accent);transform:translateY(-1px)}
+.h-stat .lbl{font-size:8px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+.h-stat .val{font-size:14px;font-weight:600;color:var(--fg);font-family:'JetBrains Mono',monospace}
+.h-stat .val.accent{color:var(--accent)}
+.h-stat .val.danger{color:var(--danger)}
+.h-stat .val.success{color:var(--success)}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 8px var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* === Sections === */
+.section{display:none;flex-direction:column;gap:12px;flex:1;min-height:0}
+.section.active{display:flex;animation:secin .4s ease}
+@keyframes secin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.main-grid{display:grid;grid-template-columns:290px 1fr 290px;gap:12px;flex:1;min-height:0}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;min-height:260px}
+
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:6px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.panel-header{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(255,107,26,.04),transparent)}
+.panel-title{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--fg);display:flex;align-items:center;gap:8px}
+.panel-title::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px;box-shadow:0 0 8px var(--accent)}
+.panel-sub{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.panel-body{padding:14px;overflow-y:auto;flex:1}
+
+.ctrl-group{margin-bottom:16px}
+.ctrl-group:last-child{margin-bottom:0}
+.ctrl-label{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.ctrl-label::before{content:'▸';color:var(--accent)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn-row.three{grid-template-columns:1fr 1fr 1fr}
+.btn-row.one{grid-template-columns:1fr}
+.btn{padding:8px 10px;background:var(--bg-2);border:1px solid var(--border);color:var(--fg);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;letter-spacing:.5px;border-radius:4px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;overflow:hidden}
+.btn:hover{border-color:var(--accent);background:rgba(255,107,26,.08);color:var(--accent-2);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.active{background:rgba(255,107,26,.15);border-color:var(--accent);color:var(--accent-2);box-shadow:0 0 12px rgba(255,107,26,.2)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-3));border-color:transparent;color:#fff;font-weight:600}
+.btn.primary:hover{box-shadow:0 0 20px rgba(255,107,26,.4);color:#fff}
+.btn.danger:hover{border-color:var(--danger);background:rgba(255,56,96,.1);color:var(--danger)}
+.btn.success:hover{border-color:var(--success);background:rgba(61,214,140,.1);color:var(--success)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+
+.node-select{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.node-select select{background:var(--bg-2);border:1px solid var(--border);color:var(--fg);padding:7px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;outline:none}
+.node-select select:focus{border-color:var(--accent)}
+.node-select .arrow{color:var(--muted);font-size:14px}
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-row input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none}
+.slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;cursor:pointer;box-shadow:0 0 8px var(--accent)}
+.slider-val{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-2);min-width:32px;text-align:right}
+
+.network-panel{display:flex;flex-direction:column}
+.network-container{position:relative;flex:1;min-height:480px;background:radial-gradient(ellipse at center,rgba(255,107,26,.04),transparent 70%),var(--bg);overflow:hidden}
+#network-canvas{display:block;width:100%;height:100%;cursor:grab}
+#network-canvas:active{cursor:grabbing}
+.network-overlay{position:absolute;pointer-events:none}
+.legend{bottom:12px;left:12px;pointer-events:auto;background:rgba(7,7,11,.85);border:1px solid var(--border);border-radius:4px;padding:8px 10px;font-size:10px;font-family:'JetBrains Mono',monospace;display:flex;flex-direction:column;gap:5px;backdrop-filter:blur(8px)}
+.legend-item{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.legend-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 6px currentColor}
+.net-info{top:12px;right:12px;pointer-events:auto;background:rgba(7,7,11,.85);border:1px solid var(--border);border-radius:4px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;min-width:180px;backdrop-filter:blur(8px)}
+.net-info-row{display:flex;justify-content:space-between;padding:2px 0;color:var(--muted)}
+.net-info-row span:last-child{color:var(--fg)}
+.net-info-row.highlight span:last-child{color:var(--accent-2)}
+.node-tooltip{position:absolute;pointer-events:none;background:rgba(7,7,11,.95);border:1px solid var(--accent);border-radius:4px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:10px;display:none;z-index:100;min-width:160px;box-shadow:0 0 20px rgba(255,107,26,.3)}
+.tooltip-title{color:var(--accent-2);font-weight:600;margin-bottom:4px}
+.tooltip-row{display:flex;justify-content:space-between;gap:12px;color:var(--muted)}
+.tooltip-row span:last-child{color:var(--fg)}
+
+.metric-card{background:var(--bg-2);border:1px solid var(--border);border-radius:4px;padding:12px;margin-bottom:8px;transition:all .2s}
+.metric-card:hover{border-color:var(--border-bright)}
+.metric-card-title{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.metric-card-title .badge{font-size:9px;padding:2px 6px;border-radius:2px;background:rgba(255,107,26,.15);color:var(--accent-2);border:1px solid rgba(255,107,26,.3)}
+.metric-val{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:600;color:var(--fg);margin-bottom:4px}
+.metric-val.accent{color:var(--accent)}
+.metric-val.danger{color:var(--danger)}
+.metric-val.success{color:var(--success)}
+.metric-desc{font-size:10px;color:var(--muted)}
+.progress-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:2px;transition:width .6s ease;box-shadow:0 0 8px var(--accent)}
+
+.algo-log{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;max-height:200px;overflow-y:auto}
+.log-entry{padding:3px 0;display:flex;gap:8px;border-bottom:1px dashed rgba(255,255,255,.04);animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
+.log-time{color:var(--muted-2);flex-shrink:0}
+.log-type{flex-shrink:0;font-weight:600;min-width:60px}
+.log-type.info{color:var(--info)}
+.log-type.ok{color:var(--success)}
+.log-type.warn{color:var(--warning)}
+.log-type.err{color:var(--danger)}
+.log-type.algo{color:var(--accent)}
+.log-msg{color:var(--fg);flex:1;word-break:break-word}
+.log-msg .hi{color:var(--accent-2)}
+
+.chart-wrap{position:relative;height:200px}
+.anomaly-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto}
+.anomaly-item{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;padding:8px 10px;background:var(--bg-2);border:1px solid var(--border);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;transition:all .2s;cursor:pointer}
+.anomaly-item:hover{border-color:var(--danger);transform:translateX(2px)}
+.anomaly-item.high{border-color:rgba(255,56,96,.4);background:rgba(255,56,96,.05)}
+.anomaly-item.med{border-color:rgba(255,210,63,.3)}
+.anomaly-sev{width:8px;height:24px;border-radius:2px}
+.anomaly-sev.high{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.anomaly-sev.med{background:var(--warning)}
+.anomaly-sev.low{background:var(--info)}
+.anomaly-node{color:var(--fg);font-weight:600}
+.anomaly-type{color:var(--muted);font-size:10px}
+.anomaly-score{color:var(--accent-2)}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+.toast-container{position:fixed;top:20px;right:20px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--panel);border:1px solid var(--accent);border-left:3px solid var(--accent);border-radius:4px;padding:10px 14px;font-size:12px;color:var(--fg);display:flex;align-items:center;gap:10px;min-width:240px;box-shadow:0 4px 20px rgba(0,0,0,.5),0 0 20px rgba(255,107,26,.2);animation:slideIn .3s ease;font-family:'JetBrains Mono',monospace}
+@keyframes slideIn{from{transform:translateX(120%)}to{transform:translateX(0)}}
+.toast.success{border-color:var(--success);border-left-color:var(--success)}
+.toast.danger{border-color:var(--danger);border-left-color:var(--danger)}
+
+.footer{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px}
+.footer-stats{display:flex;gap:18px}
+.footer-stat span{color:var(--accent-2);margin-left:6px}
+
+/* === Simulator Section === */
+.sim-grid{display:grid;grid-template-columns:1fr 320px;gap:12px;flex:1;min-height:0}
+.sim-canvas-wrap{position:relative;background:radial-gradient(ellipse at center,rgba(255,107,26,.04),transparent 70%),var(--bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;min-height:480px}
+#sim-canvas{display:block;width:100%;height:100%}
+.sim-controls{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(7,7,11,.85);border:1px solid var(--border);padding:8px;border-radius:6px;backdrop-filter:blur(8px);z-index:5}
+.sim-step-info{position:absolute;top:14px;left:14px;background:rgba(7,7,11,.85);border:1px solid var(--border);border-radius:4px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:11px;min-width:220px;backdrop-filter:blur(8px)}
+.sim-step-info .step-label{color:var(--muted);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px}
+.sim-step-info .step-desc{color:var(--accent-2)}
+.sim-step-info .step-counter{color:var(--fg);font-size:16px;font-weight:600;margin-top:6px}
+.sim-queue{position:absolute;top:14px;right:14px;background:rgba(7,7,11,.85);border:1px solid var(--border);border-radius:4px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:10px;min-width:180px;max-width:240px;backdrop-filter:blur(8px)}
+.sim-queue-title{color:var(--muted);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.queue-item{padding:2px 0;color:var(--info);word-break:break-all}
+.queue-item.current{color:var(--accent-2);font-weight:600}
+.queue-item.done{color:var(--muted-2);text-decoration:line-through}
+.sim-side{display:flex;flex-direction:column;gap:12px}
+.algo-explain{padding:14px;background:var(--bg-2);border:1px solid var(--border);border-radius:4px;font-size:11px;line-height:1.6;color:var(--muted)}
+.algo-explain h4{color:var(--accent-2);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;font-family:'JetBrains Mono',monospace}
+.algo-explain p{margin-bottom:6px}
+.algo-explain strong{color:var(--fg)}
+.algo-explain code{background:var(--bg);padding:1px 5px;border-radius:2px;color:var(--accent-2);font-family:'JetBrains Mono',monospace;font-size:10px}
+.complexity-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.complexity-cell{background:var(--bg);padding:8px;border-radius:4px;border:1px solid var(--border)}
+.complexity-cell .lbl{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.complexity-cell .val{font-family:'JetBrains Mono',monospace;color:var(--accent-2);font-size:13px;font-weight:600;margin-top:2px}
+
+/* === Lab Section === */
+.lab-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;flex:1;min-height:0}
+.lab-feed{display:flex;flex-direction:column}
+.traffic-stream{flex:1;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px}
+.traffic-row{display:grid;grid-template-columns:90px 70px 80px 1fr auto;gap:10px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.03);animation:fadeIn .3s ease;align-items:center}
+.traffic-row.flagged{background:rgba(255,56,96,.08);border-left:2px solid var(--danger)}
+.traffic-row.suspicious{background:rgba(255,210,63,.05);border-left:2px solid var(--warning)}
+.traffic-ts{color:var(--muted-2)}
+.traffic-src{color:var(--info)}
+.traffic-dst{color:var(--success)}
+.traffic-payload{color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.traffic-flag{font-size:9px;padding:2px 6px;border-radius:2px;font-weight:600;letter-spacing:1px}
+.traffic-flag.danger{background:rgba(255,56,96,.2);color:var(--danger);border:1px solid rgba(255,56,96,.4)}
+.traffic-flag.warn{background:rgba(255,210,63,.15);color:var(--warning);border:1px solid rgba(255,210,63,.3)}
+.traffic-flag.ok{background:rgba(61,214,140,.1);color:var(--success);border:1px solid rgba(61,214,140,.2)}
+
+.investigation{display:flex;flex-direction:column;gap:12px}
+.invest-card{background:var(--bg-2);border:1px solid var(--border);border-radius:4px;padding:14px}
+.invest-card h4{font-size:11px;color:var(--accent-2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:8px}
+.invest-card h4::before{content:'';width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 8px var(--accent)}
+.invest-target{font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--fg);font-weight:600}
+.invest-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.invest-stat{background:var(--bg);padding:8px 10px;border-radius:4px;border:1px solid var(--border)}
+.invest-stat .lbl{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.invest-stat .val{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--accent-2);font-weight:600;margin-top:2px}
+.threat-meter{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px;position:relative}
+.threat-meter-fill{height:100%;background:linear-gradient(90deg,var(--success),var(--warning),var(--danger));transition:width .6s ease;width:0%}
+.threat-marks{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--muted-2);margin-top:4px;letter-spacing:1px}
+.evidence-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto}
+.evidence-item{padding:8px 10px;background:var(--bg);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.evidence-item strong{color:var(--accent-2)}
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+
+/* === Activity Section === */
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0}
+.act-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;display:flex;flex-direction:column;overflow:hidden}
+.act-list{flex:1;overflow-y:auto;padding:8px}
+.act-item{padding:10px 12px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;font-size:11px;transition:all .2s}
+.act-item:hover{background:var(--bg-2)}
+.act-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;font-family:'JetBrains Mono',monospace}
+.act-icon.algo{background:rgba(255,107,26,.15);color:var(--accent);border:1px solid rgba(255,107,26,.3)}
+.act-icon.anom{background:rgba(255,56,96,.15);color:var(--danger);border:1px solid rgba(255,56,96,.3)}
+.act-icon.comm{background:rgba(0,217,255,.15);color:var(--info);border:1px solid rgba(0,217,255,.3)}
+.act-icon.sys{background:rgba(61,214,140,.15);color:var(--success);border:1px solid rgba(61,214,140,.2)}
+.act-body{display:flex;flex-direction:column;gap:2px}
+.act-title{color:var(--fg);font-weight:500}
+.act-desc{color:var(--muted);font-size:10px;font-family:'JetBrains Mono',monospace}
+.act-time{color:var(--muted-2);font-family:'JetBrains Mono',monospace;font-size:10px}
+
+@media (max-width:1280px){
+  .main-grid{grid-template-columns:260px 1fr 260px}
+  .bottom-grid{grid-template-columns:1fr 1fr}
+  .sim-grid{grid-template-columns:1fr}
+  .lab-grid{grid-template-columns:1fr}
+  .act-grid{grid-template-columns:1fr}
+}
+@media (max-width:980px){
+  .main-grid{grid-template-columns:1fr}
+  .bottom-grid{grid-template-columns:1fr}
+  .topnav{flex-wrap:wrap}
+  .nav-stats{order:3;width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ BOOT SEQUENCE ============ -->
+<div id="boot-screen">
+  <div class="boot-logo">DARKNET INTEL // INITIALIZING</div>
+  <div class="boot-bar"></div>
+  <div class="boot-log" id="boot-log"></div>
+  <div class="boot-enter" id="boot-enter">[ ENTER OPERATIONS CONSOLE ]</div>
+</div>
+
+<div class="bg-fx"></div>
+<canvas id="particle-bg"></canvas>
+
+<div class="app">
+
+  <!-- ============ TOP NAV ============ -->
+  <nav class="topnav">
+    <div class="logo-mark"></div>
+    <div class="brand">
+      <h1>DARKNET INTEL</h1>
+      <p>Cybersecurity Analytics Suite v3.1</p>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+      <button class="nav-tab" data-tab="simulator">Algorithm Lab</button>
+      <button class="nav-tab" data-tab="lab">Threat Hunting</button>
+      <button class="nav-tab" data-tab="activity">Activity Log</button>
+    </div>
+    <div class="nav-stats">
+      <div class="h-stat"><span class="lbl">Nodes</span><span class="val" id="stat-nodes">0</span></div>
+      <div class="h-stat"><span class="lbl">Edges</span><span class="val" id="stat-edges">0</span></div>
+      <div class="h-stat"><span class="lbl">Communities</span><span class="val accent" id="stat-comm">0</span></div>
+      <div class="h-stat"><span class="lbl">Anomalies</span><span class="val danger" id="stat-anom">0</span></div>
+      <div class="h-stat"><span class="lbl">Threat</span><span class="val success" id="stat-threat">LOW</span></div>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      <span class="mono" id="sys-time">--:--:--</span>
+    </div>
+  </nav>
+
+  <!-- ============ DASHBOARD SECTION ============ -->
+  <div class="section active" id="section-dashboard">
+    <div class="main-grid">
+      <aside class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Control Console</div>
+          <div class="panel-sub">OPS</div>
+        </div>
+        <div class="panel-body">
+          <div class="ctrl-group">
+            <div class="ctrl-label">Path Finding Algorithms</div>
+            <div class="btn-row">
+              <button class="btn" data-algo="bfs">BFS</button>
+              <button class="btn" data-algo="dfs">DFS</button>
+              <button class="btn" data-algo="dijkstra" style="grid-column:span 2;">DIJKSTRA</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Source / Target</div>
+            <div class="node-select">
+              <select id="source-select"></select>
+              <span class="arrow">→</span>
+              <select id="target-select"></select>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Centrality Measures</div>
+            <div class="btn-row">
+              <button class="btn" data-cent="degree">Degree</button>
+              <button class="btn" data-cent="between">Between</button>
+              <button class="btn" data-cent="eigen">Eigen</button>
+              <button class="btn" data-cent="close">Close</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Community Detection</div>
+            <div class="btn-row one">
+              <button class="btn" id="btn-louvain">RUN LOUVAIN</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Anomaly Detection</div>
+            <div class="btn-row">
+              <button class="btn" id="btn-zscore">Z-Score</button>
+              <button class="btn" id="btn-iforest">Isolation Forest</button>
+            </div>
+            <div style="margin-top:10px;">
+              <div class="slider-row">
+                <span style="font-size:10px;color:var(--muted);">σ</span>
+                <input type="range" id="threshold-slider" min="1" max="3" step="0.1" value="2">
+                <span class="slider-val" id="threshold-val">2.0</span>
+              </div>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">System Actions</div>
+            <div class="btn-row">
+              <button class="btn primary" id="btn-regen">REGENERATE</button>
+              <button class="btn danger" id="btn-reset">RESET</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-label">Topology</div>
+            <div class="btn-row three">
+              <button class="btn active" data-topo="random">Rnd</button>
+              <button class="btn" data-topo="scalefree">SF</button>
+              <button class="btn" data-topo="cluster">Clust</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel network-panel">
+        <div class="panel-header">
+          <div class="panel-title">Network Topology // Live View</div>
+          <div class="panel-sub" id="net-mode">IDLE — drag nodes · click to select</div>
+        </div>
+        <div class="network-container" id="net-container">
+          <canvas id="network-canvas"></canvas>
+          <div class="network-overlay net-info" id="net-info">
+            <div class="net-info-row"><span>ALGO</span><span id="info-algo">—</span></div>
+            <div class="net-info-row"><span>STATE</span><span id="info-state">READY</span></div>
+            <div class="net-info-row highlight"><span>RESULT</span><span id="info-result">—</span></div>
+            <div class="net-info-row"><span>STEPS</span><span id="info-steps">0</span></div>
+            <div class="net-info-row"><span>VISITED</span><span id="info-visited">0</span></div>
+          </div>
+          <div class="network-overlay legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#3dd68c;color:#3dd68c;"></span>Normal Node</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#ff6b1a;color:#ff6b1a;"></span>Hub</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#ff2e63;color:#ff2e63;"></span>Anomaly</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#00d9ff;color:#00d9ff;"></span>Visited</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#ffd23f;color:#ffd23f;"></span>Path</div>
+          </div>
+          <div class="node-tooltip" id="node-tooltip"></div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Intel Metrics</div>
+          <div class="panel-sub">RT</div>
+        </div>
+        <div class="panel-body" id="metrics-body">
+          <div class="metric-card">
+            <div class="metric-card-title">Avg Clustering <span class="badge">GRAPH</span></div>
+            <div class="metric-val accent" id="m-cluster">0.000</div>
+            <div class="metric-desc">Local cohesiveness coefficient</div>
+            <div class="progress-bar"><div class="progress-fill" id="m-cluster-bar" style="width:0%"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-title">Graph Density <span class="badge">GRAPH</span></div>
+            <div class="metric-val" id="m-density">0.000</div>
+            <div class="metric-desc">Edge-to-node ratio saturation</div>
+            <div class="progress-bar"><div class="progress-fill" id="m-density-bar" style="width:0%"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-title">Avg Path Length <span class="badge">GRAPH</span></div>
+            <div class="metric-val" id="m-path">0.00</div>
+            <div class="metric-desc">Mean shortest path (BFS sampled)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-title">Modularity <span class="badge">COMM</span></div>
+            <div class="metric-val accent" id="m-modular">0.000</div>
+            <div class="metric-desc">Louvain community strength</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-title">Top Hub Node <span class="badge">DEGREE</span></div>
+            <div class="metric-val danger" id="m-hub">—</div>
+            <div class="metric-desc" id="m-hub-desc">Highest connectivity score</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-card-title">Anomaly Rate <span class="badge">IF</span></div>
+            <div class="metric-val danger" id="m-anom-rate">0%</div>
+            <div class="metric-desc">Isolation Forest flag ratio</div>
+            <div class="progress-bar"><div class="progress-fill" id="m-anom-bar" style="width:0%;background:linear-gradient(90deg,var(--danger),var(--accent-3));"></div></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="bottom-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Algorithm Telemetry</div>
+          <div class="panel-sub" id="log-count">0 events</div>
+        </div>
+        <div class="panel-body"><div class="algo-log" id="algo-log"></div></div>
+      </section>
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Centrality Distribution</div>
+          <div class="panel-sub">DEG · BET · EIG · CLO</div>
+        </div>
+        <div class="panel-body"><div class="chart-wrap"><canvas id="dist-chart"></canvas></div></div>
+      </section>
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Flagged Entities</div>
+          <div class="panel-sub" id="anom-count">0 flagged</div>
+        </div>
+        <div class="panel-body"><div class="anomaly-list" id="anomaly-list">
+          <div style="text-align:center;color:var(--muted);padding:30px 0;font-family:'JetBrains Mono',monospace;font-size:11px;">Run anomaly detection to populate list.</div>
+        </div></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ SIMULATOR SECTION ============ -->
+  <div class="section" id="section-simulator">
+    <div class="sim-grid">
+      <div class="sim-canvas-wrap">
+        <canvas id="sim-canvas"></canvas>
+        <div class="sim-step-info">
+          <div class="step-label">Current Step</div>
+          <div class="step-desc" id="sim-step-desc">Select algorithm and press Play</div>
+          <div class="step-counter"><span id="sim-step-num">0</span> / <span id="sim-step-total">0</span></div>
+        </div>
+        <div class="sim-queue">
+          <div class="sim-queue-title" id="sim-queue-title">Queue / Stack</div>
+          <div id="sim-queue-list"><div style="color:var(--muted-2);">— empty —</div></div>
+        </div>
+        <div class="sim-controls">
+          <button class="btn" id="sim-prev">◀ STEP</button>
+          <button class="btn primary" id="sim-play">▶ PLAY</button>
+          <button class="btn" id="sim-next">STEP ▶</button>
+          <button class="btn danger" id="sim-reset">RESET</button>
+        </div>
+      </div>
+      <div class="sim-side">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">Algorithm</div></div>
+          <div class="panel-body">
+            <div class="btn-row three" style="margin-bottom:14px;">
+              <button class="btn active" data-sim="bfs">BFS</button>
+              <button class="btn" data-sim="dfs">DFS</button>
+              <button class="btn" data-sim="dijkstra">DIJK</button>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Source / Target</div>
+              <div class="node-select">
+                <select id="sim-source"></select>
+                <span class="arrow">→</span>
+                <select id="sim-target"></select>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <div class="ctrl-label">Animation Speed</div>
+              <div class="slider-row">
+                <input type="range" id="sim-speed" min="100" max="1500" step="50" value="500">
+                <span class="slider-val" id="sim-speed-val">500ms</span>
+              </div>
+            </div>
+            <div class="algo-explain" id="algo-explain">
+              <h4>Breadth-First Search</h4>
+              <p>Explores nodes layer by layer from the source, visiting all neighbors before moving deeper. Uses a <strong>Queue (FIFO)</strong>.</p>
+              <p>Guarantees <strong>shortest path in unweighted graphs</strong> by number of edges.</p>
+              <p><code>queue.push(neighbors) → queue.shift(current)</code></p>
+              <div class="complexity-grid">
+                <div class="complexity-cell"><div class="lbl">Time</div><div class="val">O(V+E)</div></div>
+                <div class="complexity-cell"><div class="lbl">Space</div><div class="val">O(V)</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ THREAT HUNTING SECTION ============ -->
+  <div class="section" id="section-lab">
+    <div class="lab-grid">
+      <div class="panel lab-feed">
+        <div class="panel-header">
+          <div class="panel-title">Live Traffic Stream</div>
+          <div class="panel-sub" id="traffic-count">0 packets captured</div>
+        </div>
+        <div class="traffic-stream" id="traffic-stream"></div>
+      </div>
+      <div class="investigation">
+        <div class="invest-card">
+          <h4>Active Investigation Target</h4>
+          <div class="invest-target" id="invest-target">— select from flagged list —</div>
+          <div class="invest-stats">
+            <div class="invest-stat"><div class="lbl">Anomaly Score</div><div class="val" id="invest-score">—</div></div>
+            <div class="invest-stat"><div class="lbl">Community</div><div class="val" id="invest-comm">—</div></div>
+            <div class="invest-stat"><div class="lbl">Degree</div><div class="val" id="invest-degree">—</div></div>
+            <div class="invest-stat"><div class="lbl">Pagerank</div><div class="val" id="invest-pr">—</div></div>
+          </div>
+          <div style="margin-top:14px;">
+            <div class="ctrl-label">Threat Index</div>
+            <div class="threat-meter"><div class="threat-meter-fill" id="threat-fill"></div></div>
+            <div class="threat-marks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+          </div>
+          <div class="action-row">
+            <button class="btn success" id="btn-clear">MARK SAFE</button>
+            <button class="btn danger" id="btn-quarantine">QUARANTINE</button>
+          </div>
+        </div>
+        <div class="invest-card">
+          <h4>Collected Evidence</h4>
+          <div class="evidence-list" id="evidence-list">
+            <div class="evidence-item">No target selected. Click an anomaly from the dashboard list to begin investigation.</div>
+          </div>
+        </div>
+        <div class="invest-card">
+          <h4>Investigation Stats</h4>
+          <div class="invest-stats">
+            <div class="invest-stat"><div class="lbl">Quarantined</div><div class="val" id="inv-quarantined">0</div></div>
+            <div class="invest-stat"><div class="lbl">Cleared</div><div class="val" id="inv-cleared">0</div></div>
+            <div class="invest-stat"><div class="lbl">Cases Open</div><div class="val" id="inv-open">0</div></div>
+            <div class="invest-stat"><div class="lbl">Accuracy</div><div class="val" id="inv-acc">—</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ACTIVITY LOG SECTION ============ -->
+  <div class="section" id="section-activity">
+    <div class="act-grid">
+      <div class="act-card">
+        <div class="panel-header"><div class="panel-title">Algorithm Operations</div><div class="panel-sub">recent first</div></div>
+        <div class="act-list" id="act-algo"></div>
+      </div>
+      <div class="act-card">
+        <div class="panel-header"><div class="panel-title">Anomaly & Threat Events</div><div class="panel-sub">recent first</div></div>
+        <div class="act-list" id="act-anom"></div>
+      </div>
+      <div class="act-card">
+        <div class="panel-header"><div class="panel-title">Community & Topology</div><div class="panel-sub">recent first</div></div>
+        <div class="act-list" id="act-comm"></div>
+      </div>
+      <div class="act-card">
+        <div class="panel-header"><div class="panel-title">System Events</div><div class="panel-sub">recent first</div></div>
+        <div class="act-list" id="act-sys"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-stats">
+      <div class="footer-stat">CPU<span id="f-cpu">12%</span></div>
+      <div class="footer-stat">MEM<span id="f-mem">347MB</span></div>
+      <div class="footer-stat">FPS<span id="f-fps">60</span></div>
+      <div class="footer-stat">LATENCY<span id="f-lat">3ms</span></div>
+    </div>
+    <div>DARKNET INTEL // CLASSIFIED // INTERNAL USE ONLY</div>
+    <div>BUILD 3.1.0-a7f3 · ENC: AES-256</div>
+  </footer>
+
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+/* ============================================================
+   DARKNET INTEL — Cybersecurity Analytics Suite
+   ============================================================ */
+
+/* ---------- Boot Sequence ---------- */
+const bootMessages = [
+  { t: 0,    msg: '[BOOT] Loading kernel modules...', type: 'info' },
+  { t: 200,  msg: '[ OK ] Graph engine initialized', type: 'ok' },
+  { t: 400,  msg: '[ OK ] Mounting /dev/darknet', type: 'ok' },
+  { t: 600,  msg: '[WARN] Firewall rule #44 deprecated', type: 'warn' },
+  { t: 850,  msg: '[ OK ] BFS/DFS/Dijkstra cores online', type: 'ok' },
+  { t: 1050, msg: '[ OK ] Louvain community engine loaded', type: 'ok' },
+  { t: 1250, msg: '[ OK ] Isolation Forest (50 trees) ready', type: 'ok' },
+  { t: 1450, msg: '[ OK ] Z-score analyzer calibrated', type: 'ok' },
+  { t: 1650, msg: '[INFO] Establishing secure channel...', type: 'info' },
+  { t: 1900, msg: '[ OK ] AES-256 handshake complete', type: 'ok' },
+  { t: 2100, msg: '[ OK ] All systems operational', type: 'ok' }
+];
+
+(function bootSeq(){
+  const logEl = document.getElementById('boot-log');
+  bootMessages.forEach(m => {
+    setTimeout(() => {
+      if (!logEl) return;
+      const d = document.createElement('div');
+      d.className = m.type;
+      d.textContent = m.msg;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+    }, m.t);
+  });
+  
+  const bootBtn = document.getElementById('boot-enter');
+  if (bootBtn) {
+    bootBtn.addEventListener('click', () => {
+      document.getElementById('boot-screen').classList.add('done');
+    });
+  }
+  // Auto-dismiss after 4.5s
+  setTimeout(() => {
+    const bs = document.getElementById('boot-screen');
+    if (bs) bs.classList.add('done');
+  }, 4500);
+})();
+
+/* ---------- Particle Background ---------- */
+(function initParticles(){
+  const c = document.getElementById('particle-bg');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let particles = [];
+  const resize = () => { c.width = innerWidth; c.height = innerHeight; };
+  resize(); addEventListener('resize', resize);
+  for (let i = 0; i < 60; i++){
+    particles.push({ x:Math.random()*c.width, y:Math.random()*c.height, vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3, r:Math.random()*1.5+.3, a:Math.random()*.5+.1 });
+  }
+  function tick(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for (const p of particles){
+      p.x+=p.vx; p.y+=p.vy;
+      if (p.x<0||p.x>c.width) p.vx*=-1;
+      if (p.y<0||p.y>c.height) p.vy*=-1;
+      ctx.fillStyle = `rgba(255,107,26,${p.a})`;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    }
+    for (let i=0;i<particles.length;i++){
+      for (let j=i+1;j<particles.length;j++){
+        const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if (d<110){
+          ctx.strokeStyle = `rgba(255,107,26,${0.06*(1-d/110)})`;
+          ctx.lineWidth = 0.5;
+          ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y); ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ---------- Graph Data Model ---------- */
+class Graph {
+  constructor(){
+    this.nodes=[]; this.edges=[]; this.adj=new Map(); this.weights=new Map();
+  }
+  addNode(id,label,x,y){
+    const node={ id,label,x,y,vx:0,vy:0,degree:0,between:0,eigen:0,close:0,
+      degree_norm:0,between_norm:0,eigen_norm:0,close_norm:0,
+      community:0,isAnomaly:false,anomalyScore:0,quarantined:false,cleared:false,
+      features:{ traffic:0,connections:0,dataSize:0,freq:0 } };
+    this.nodes.push(node); this.adj.set(id,[]); return node;
+  }
+  addEdge(a,b,weight=1){
+    if (a===b) return; if (this.adj.get(a).includes(b)) return;
+    this.edges.push({a,b,weight});
+    this.adj.get(a).push(b); this.adj.get(b).push(a);
+    this.weights.set(`${a}-${b}`,weight); this.weights.set(`${b}-${a}`,weight);
+  }
+  weight(a,b){ return this.weights.get(`${a}-${b}`) ?? 1; }
+  neighbors(id){ return this.adj.get(id) || []; }
+  size(){ return this.nodes.length; }
+  edgeCount(){ return this.edges.length; }
+}
+
+function generateNetwork(topology='random'){
+  const g = new Graph();
+  const N = 52, W = 900, H = 600;
+  const seed = Math.random();
+  for (let i=0;i<N;i++){
+    const angle = (i/N)*Math.PI*2 + seed*0.5;
+    const r = 180 + Math.random()*120;
+    const x = W/2 + Math.cos(angle)*r + (Math.random()-.5)*60;
+    const y = H/2 + Math.sin(angle)*r*0.85 + (Math.random()-.5)*60;
+    g.addNode(i, `NODE_${String(i).padStart(3,'0')}`, x, y);
+    g.nodes[i].features = { traffic:Math.random()*100, connections:0, dataSize:Math.random()*1000, freq:Math.random()*50 };
+  }
+  if (topology==='random'){
+    const ec = Math.floor(N*1.8);
+    for (let k=0;k<ec;k++){
+      const a=Math.floor(Math.random()*N); let b=Math.floor(Math.random()*N); let t=0;
+      while (b===a && t<5){ b=Math.floor(Math.random()*N); t++; }
+      g.addEdge(a,b,1+Math.random()*4);
+    }
+  } else if (topology==='scalefree'){
+    const m0=4;
+    for (let i=0;i<m0;i++) for (let j=i+1;j<m0;j++) g.addEdge(i,j,1+Math.random()*3);
+    for (let i=m0;i<N;i++){
+      const degrees = g.nodes.slice(0,i).map(n=>n.degree+1);
+      const sum = degrees.reduce((a,b)=>a+b,0);
+      const targets = new Set();
+      while (targets.size<2){
+        let r=Math.random()*sum, acc=0;
+        for (let k=0;k<i;k++){ acc+=degrees[k]; if (r<=acc){ targets.add(k); break; } }
+      }
+      for (const t of targets) g.addEdge(i,t,1+Math.random()*3);
+    }
+  } else if (topology==='cluster'){
+    const cs = Math.floor(N/4);
+    for (let c=0;c<4;c++){
+      const s=c*cs, e=c===3?N:s+cs;
+      for (let i=s;i<e;i++) for (let j=i+1;j<e;j++) if (Math.random()<0.35) g.addEdge(i,j,1+Math.random()*2);
+    }
+    for (let c=0;c<4;c++){
+      const nx=(c+1)%4;
+      const a=c*cs+Math.floor(Math.random()*cs);
+      const b=nx*cs+Math.floor(Math.random()*cs);
+      g.addEdge(a,b,2+Math.random()*3);
+    }
+  }
+  for (let i=0;i<4;i++){
+    const idx=Math.floor(Math.random()*N);
+    g.nodes[idx].features.traffic=180+Math.random()*100;
+    g.nodes[idx].features.dataSize=1400+Math.random()*600;
+    g.nodes[idx].features.freq=70+Math.random()*30;
+  }
+  for (const n of g.nodes){ n.degree=g.neighbors(n.id).length; n.features.connections=n.degree; }
+  return g;
+}
+
+/* ============================================================
+   ALGORITHMS
+   ============================================================ */
+function bfs(graph,start,target){
+  const visited=new Set([start]), queue=[start], parent=new Map(), order=[];
+  const steps=[{type:'start',node:start,queue:[...queue],visited:new Set([start]),desc:`Start at ${graph.nodes[start].label}. Enqueue source.`}];
+  while (queue.length){
+    const cur=queue.shift(); order.push(cur);
+    steps.push({type:'visit',node:cur,queue:[...queue],visited:new Set(visited),desc:`Dequeue ${graph.nodes[cur].label}. Examining neighbors.`});
+    if (cur===target){
+      const path=[]; let c=target;
+      while (c!==undefined){ path.push(c); c=parent.get(c); }
+      path.reverse();
+      steps.push({type:'found',node:cur,path,queue:[...queue],visited:new Set(visited),desc:`Target ${graph.nodes[target].label} reached! Path: ${path.length} hops.`});
+      return { found:true, path, visited:order, steps };
+    }
+    for (const nb of graph.neighbors(cur)){
+      if (!visited.has(nb)){
+        visited.add(nb); parent.set(nb,cur); queue.push(nb);
+        steps.push({type:'enqueue',node:nb,parent:cur,queue:[...queue],visited:new Set(visited),desc:`Discover ${graph.nodes[nb].label} via ${graph.nodes[cur].label}. Enqueue.`});
+      }
+    }
+  }
+  steps.push({type:'fail',node:null,queue:[],visited:new Set(visited),desc:`Target unreachable from ${graph.nodes[start].label}.`});
+  return { found:false, path:[], visited:order, steps };
+}
+
+function dfs(graph,start,target){
+  const visited=new Set(), stack=[start], parent=new Map(), order=[];
+  const steps=[{type:'start',node:start,stack:[...stack],visited:new Set(),desc:`Start at ${graph.nodes[start].label}. Push source to stack.`}];
+  while (stack.length){
+    const cur=stack.pop();
+    if (visited.has(cur)) continue;
+    visited.add(cur); order.push(cur);
+    steps.push({type:'visit',node:cur,stack:[...stack],visited:new Set(visited),desc:`Pop ${graph.nodes[cur].label}. Mark visited.`});
+    if (cur===target){
+      const path=[]; let c=target;
+      while (c!==undefined){ path.push(c); c=parent.get(c); }
+      path.reverse();
+      steps.push({type:'found',node:cur,path,stack:[...stack],visited:new Set(visited),desc:`Target reached! Path: ${path.length} hops.`});
+      return { found:true, path, visited:order, steps };
+    }
+    const nbs=graph.neighbors(cur);
+    for (let i=nbs.length-1;i>=0;i--){
+      if (!visited.has(nbs[i])){
+        parent.set(nbs[i],cur); stack.push(nbs[i]);
+        steps.push({type:'push',node:nbs[i],parent:cur,stack:[...stack],visited:new Set(visited),desc:`Push ${graph.nodes[nbs[i]].label} to stack.`});
+      }
+    }
+  }
+  steps.push({type:'fail',node:null,stack:[],visited:new Set(visited),desc:`Target unreachable.`});
+  return { found:false, path:[], visited:order, steps };
+}
+
+function dijkstra(graph,start,target){
+  const dist=new Map(), parent=new Map(), visited=new Set();
+  for (const n of graph.nodes) dist.set(n.id,Infinity);
+  dist.set(start,0);
+  const pq=[{id:start,d:0}], order=[];
+  const steps=[{type:'start',node:start,queue:[...pq],visited:new Set(),desc:`Initialize. dist[${graph.nodes[start].label}]=0. Push to priority queue.`}];
+  while (pq.length){
+    pq.sort((a,b)=>a.d-b.d);
+    const {id:cur}=pq.shift();
+    if (visited.has(cur)) continue;
+    visited.add(cur); order.push(cur);
+    steps.push({type:'visit',node:cur,distance:dist.get(cur),queue:[...pq],visited:new Set(visited),desc:`Extract min ${graph.nodes[cur].label} (dist=${dist.get(cur).toFixed(2)}). Relax neighbors.`});
+    if (cur===target){
+      const path=[]; let c=target;
+      while (c!==undefined){ path.push(c); c=parent.get(c); }
+      path.reverse();
+      steps.push({type:'found',node:cur,path,distance:dist.get(target),queue:[...pq],visited:new Set(visited),desc:`Target reached! Distance=${dist.get(target).toFixed(2)}, path=${path.length} hops.`});
+      return { found:true, path, visited:order, distance:dist.get(target), steps };
+    }
+    for (const nb of graph.neighbors(cur)){
+      if (visited.has(nb)) continue;
+      const nd=dist.get(cur)+graph.weight(cur,nb);
+      if (nd<dist.get(nb)){
+        dist.set(nb,nd); parent.set(nb,cur);
+        pq.push({id:nb,d:nd});
+        steps.push({type:'relax',node:nb,parent:cur,newDist:nd,queue:[...pq],visited:new Set(visited),desc:`Relax ${graph.nodes[nb].label}: new dist=${nd.toFixed(2)} via ${graph.nodes[cur].label}.`});
+      }
+    }
+  }
+  steps.push({type:'fail',node:null,queue:[],visited:new Set(visited),desc:`Target unreachable.`});
+  return { found:false, path:[], visited:order, steps };
+}
+
+function degreeCentrality(graph){
+  const max=Math.max(...graph.nodes.map(n=>n.degree))||1;
+  for (const n of graph.nodes) n.degree_norm=n.degree/max;
+}
+function betweennessCentrality(graph){
+  const bc=new Map();
+  for (const n of graph.nodes) bc.set(n.id,0);
+  for (const s of graph.nodes){
+    const S=[],P=new Map(); for (const n of graph.nodes) P.set(n.id,[]);
+    const sigma=new Map(),dist=new Map();
+    for (const n of graph.nodes){ sigma.set(n.id,0); dist.set(n.id,-1); }
+    sigma.set(s.id,1); dist.set(s.id,0);
+    const Q=[s.id];
+    while (Q.length){
+      const v=Q.shift(); S.push(v);
+      for (const w of graph.neighbors(v)){
+        if (dist.get(w)<0){ dist.set(w,dist.get(v)+1); Q.push(w); }
+        if (dist.get(w)===dist.get(v)+1){ sigma.set(w,sigma.get(w)+sigma.get(v)); P.get(w).push(v); }
+      }
+    }
+    const delta=new Map(); for (const n of graph.nodes) delta.set(n.id,0);
+    while (S.length){
+      const w=S.pop();
+      for (const v of P.get(w)) delta.set(v,delta.get(v)+(sigma.get(v)/sigma.get(w))*(1+delta.get(w)));
+      if (w!==s.id) bc.set(w,bc.get(w)+delta.get(w));
+    }
+  }
+  const max=Math.max(...bc.values(),1);
+  for (const n of graph.nodes){ n.between=bc.get(n.id); n.between_norm=bc.get(n.id)/max; }
+}
+function eigenvectorCentrality(graph,iterations=100){
+  let v=new Map();
+  for (const n of graph.nodes) v.set(n.id,1);
+  for (let it=0;it<iterations;it++){
+    const next=new Map();
+    for (const n of graph.nodes) next.set(n.id,0);
+    for (const e of graph.edges){
+      next.set(e.a,next.get(e.a)+v.get(e.b));
+      next.set(e.b,next.get(e.b)+v.get(e.a));
+    }
+    let norm=0; for (const val of next.values()) norm+=val*val;
+    norm=Math.sqrt(norm)||1;
+    let diff=0;
+    for (const n of graph.nodes){
+      const nv=next.get(n.id)/norm; diff+=Math.abs(nv-v.get(n.id)); v.set(n.id,nv);
+    }
+    if (diff<1e-6) break;
+  }
+  const max=Math.max(...v.values(),1e-9);
+  for (const n of graph.nodes){ n.eigen=v.get(n.id); n.eigen_norm=v.get(n.id)/max; }
+}
+function closenessCentrality(graph){
+  for (const s of graph.nodes){
+    const dist=new Map();
+    for (const n of graph.nodes) dist.set(n.id,Infinity);
+    dist.set(s.id,0);
+    const pq=[{id:s.id,d:0}];
+    while (pq.length){
+      pq.sort((a,b)=>a.d-b.d);
+      const {id:cur}=pq.shift();
+      for (const nb of graph.neighbors(cur)){
+        const nd=dist.get(cur)+graph.weight(cur,nb);
+        if (nd<dist.get(nb)){ dist.set(nb,nd); pq.push({id:nb,d:nd}); }
+      }
+    }
+    let sum=0,count=0;
+    for (const [id,d] of dist) if (d<Infinity && id!==s.id){ sum+=d; count++; }
+    s.close = count>0 ? count/sum : 0;
+  }
+  const max=Math.max(...graph.nodes.map(n=>n.close),1e-9);
+  for (const n of graph.nodes) n.close_norm=n.close/max;
+}
+function louvain(graph){
+  const comm=new Map();
+  for (const n of graph.nodes) comm.set(n.id,n.id);
+  const m=graph.edges.length;
+  if (m===0){ for (const n of graph.nodes) n.community=0; return {communities:1,modularity:0}; }
+  let improved=true,iter=0;
+  while (improved && iter<20){
+    improved=false; iter++;
+    for (const node of graph.nodes){
+      const cur=comm.get(node.id);
+      let best=cur,bestGain=0;
+      const cw=new Map();
+      for (const nb of graph.neighbors(node.id)){
+        const c=comm.get(nb);
+        cw.set(c,(cw.get(c)||0)+graph.weight(node.id,nb));
+      }
+      const k_i=Array.from(cw.values()).reduce((a,b)=>a+b,0);
+      for (const [c,kin] of cw){
+        if (c===cur) continue;
+        const gain=kin-(k_i*(cw.get(cur)||0))/(2*m);
+        if (gain>bestGain){ bestGain=gain; best=c; }
+      }
+      if (best!==cur){ comm.set(node.id,best); improved=true; }
+    }
+  }
+  const unique=[...new Set(comm.values())];
+  const mapping=new Map(); unique.forEach((c,i)=>mapping.set(c,i));
+  for (const n of graph.nodes) n.community=mapping.get(comm.get(n.id));
+  let Q=0;
+  for (const e of graph.edges){
+    if (comm.get(e.a)===comm.get(e.b)) Q+=(1-(graph.nodes[e.a].degree*graph.nodes[e.b].degree)/(2*m));
+  }
+  Q/=(2*m);
+  return { communities:unique.length, modularity:Q };
+}
+function zscoreAnomaly(graph,threshold=2.0){
+  const features=['traffic','connections','dataSize','freq'];
+  const means={},stds={};
+  for (const f of features){
+    const vals=graph.nodes.map(n=>n.features[f]);
+    const mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+    const std=Math.sqrt(vals.reduce((a,b)=>a+(b-mean)**2,0)/vals.length)||1;
+    means[f]=mean; stds[f]=std;
+  }
+  for (const n of graph.nodes){
+    let maxZ=0;
+    for (const f of features){
+      const z=Math.abs((n.features[f]-means[f])/stds[f]);
+      if (z>maxZ) maxZ=z;
+    }
+    n.anomalyScore=maxZ; n.isAnomaly=maxZ>threshold;
+  }
+}
+function isolationForest(graph,numTrees=50,sampleSize=16){
+  const features=['traffic','connections','dataSize','freq'];
+  const N=graph.nodes.length;
+  const data=graph.nodes.map(n=>features.map(f=>n.features[f]));
+  const avgPathLen=(n)=> n<=1?0:2*(Math.log(n-1)+0.5772156649)-2*(n-1)/n;
+  const cN=avgPathLen(sampleSize);
+  const trees=[];
+  for (let t=0;t<numTrees;t++){
+    const sample=[];
+    for (let i=0;i<Math.min(sampleSize,N);i++) sample.push(Math.floor(Math.random()*N));
+    const tree=buildTree(sample.map(i=>data[i]),0,Math.ceil(Math.log2(sampleSize)));
+    trees.push(tree);
+  }
+  for (let i=0;i<N;i++){
+    let avg=0;
+    for (const tree of trees) avg+=pathLength(tree,data[i],0);
+    avg/=trees.length;
+    const score=Math.pow(2,-avg/cN);
+    graph.nodes[i].anomalyScore=score; graph.nodes[i].isAnomaly=score>0.65;
+  }
+  function buildTree(items,depth,maxDepth){
+    if (depth>=maxDepth||items.length<=1) return {leaf:true,size:items.length};
+    const fIdx=Math.floor(Math.random()*features.length);
+    const vals=items.map(it=>it[fIdx]);
+    const mn=Math.min(...vals),mx=Math.max(...vals);
+    if (mn===mx) return {leaf:true,size:items.length};
+    const split=mn+Math.random()*(mx-mn);
+    const left=items.filter(it=>it[fIdx]<split);
+    const right=items.filter(it=>it[fIdx]>=split);
+    if (left.length===0||right.length===0) return {leaf:true,size:items.length};
+    return {leaf:false,feature:fIdx,split,left:buildTree(left,depth+1,maxDepth),right:buildTree(right,depth+1,maxDepth)};
+  }
+  function pathLength(tree,point,depth){
+    if (tree.leaf) return depth+avgPathLen(tree.size);
+    if (point[tree.feature]<tree.split) return pathLength(tree.left,point,depth+1);
+    return pathLength(tree.right,point,depth+1);
+  }
+}
+function pagerank(graph,iterations=30,d=0.85){
+  const N=graph.nodes.length;
+  let pr=new Map();
+  for (const n of graph.nodes) pr.set(n.id,1/N);
+  for (let it=0;it<iterations;it++){
+    const next=new Map();
+    for (const n of graph.nodes){
+      let sum=0;
+      for (const nb of graph.neighbors(n.id)){
+        const outDeg=graph.neighbors(nb).length;
+        if (outDeg>0) sum+=pr.get(nb)/outDeg;
+      }
+      next.set(n.id,(1-d)/N + d*sum);
+    }
+    pr=next;
+  }
+  const max=Math.max(...pr.values(),1e-9);
+  for (const n of graph.nodes) n.pagerank=pr.get(n.id)/max;
+  return pr;
+}
+
+/* ============================================================
+   NETWORK RENDERER (Dashboard)
+   ============================================================ */
+class NetworkRenderer {
+  constructor(canvas,graph){
+    this.canvas=canvas; this.ctx=canvas.getContext('2d'); this.graph=graph;
+    this.selectedNode=null; this.hoverNode=null; this.dragNode=null;
+    this.pathSet=[]; this.visitedSet=new Set();
+    this.activeAlgo=null; this.activeCentrality=null; this.showCommunities=false;
+    this.animTime=0;
+    this.resize(); addEventListener('resize',()=>this.resize());
+    this.bindEvents();
+  }
+  resize(){
+    const dpr=window.devicePixelRatio||1;
+    const rect=this.canvas.getBoundingClientRect();
+    this.canvas.width=rect.width*dpr; this.canvas.height=rect.height*dpr;
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this.W=rect.width; this.H=rect.height;
+  }
+  setGraph(graph){
+    this.graph=graph;
+    this.pathSet=[]; this.visitedSet=new Set();
+    this.activeAlgo=null; this.activeCentrality=null; this.selectedNode=null;
+  }
+  bindEvents(){
+    this.canvas.addEventListener('mousedown',(e)=>{
+      const {x,y}=this.getPos(e);
+      const node=this.pickNode(x,y);
+      if (node){ this.dragNode=node; this.selectedNode=node; }
+    });
+    this.canvas.addEventListener('mousemove',(e)=>{
+      const {x,y}=this.getPos(e);
+      if (this.dragNode){
+        this.dragNode.x=x; this.dragNode.y=y;
+        this.dragNode.vx=0; this.dragNode.vy=0;
+      } else {
+        const node=this.pickNode(x,y);
+        if (node!==this.hoverNode){ this.hoverNode=node; if(node) this.showTooltip(node,e); else this.hideTooltip(); }
+        else if (node) this.updateTooltipPos(e);
+      }
+    });
+    this.canvas.addEventListener('mouseup',()=>{ this.dragNode=null; });
+    this.canvas.addEventListener('mouseleave',()=>{ this.dragNode=null; this.hoverNode=null; this.hideTooltip(); });
+  }
+  getPos(e){ const r=this.canvas.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+  pickNode(x,y){
+    for (const n of this.graph.nodes){
+      const dx=n.x-x,dy=n.y-y,r=this.nodeRadius(n);
+      if (dx*dx+dy*dy<r*r) return n;
+    }
+    return null;
+  }
+  nodeRadius(n){
+    if (this.activeCentrality){ const v=n[this.activeCentrality+'_norm']||0; return 5+v*14; }
+    return 5+Math.min(n.degree*0.7,8);
+  }
+  nodeColor(n){
+    if (n.quarantined) return '#666';
+    if (n.isAnomaly) return '#ff2e63';
+    if (this.pathSet.includes(n.id)) return '#ffd23f';
+    if (this.visitedSet.has(n.id)) return '#00d9ff';
+    if (this.showCommunities){
+      const colors=['#ff6b1a','#3dd68c','#00d9ff','#ffd23f','#ff2e63','#a78bfa'];
+      return colors[n.community%colors.length];
+    }
+    if (n.degree>8) return '#ff6b1a';
+    return '#3dd68c';
+  }
+  showTooltip(n,e){
+    const tip=document.getElementById('node-tooltip');
+    tip.style.display='block';
+    tip.innerHTML=`
+      <div class="tooltip-title">${n.label}${n.quarantined?' [QUARANTINED]':''}</div>
+      <div class="tooltip-row"><span>ID</span><span>#${n.id}</span></div>
+      <div class="tooltip-row"><span>DEG</span><span>${n.degree}</span></div>
+      <div class="tooltip-row"><span>BET</span><span>${n.between.toFixed(2)}</span></div>
+      <div class="tooltip-row"><span>EIG</span><span>${n.eigen.toFixed(3)}</span></div>
+      <div class="tooltip-row"><span>CLO</span><span>${n.close.toFixed(3)}</span></div>
+      <div class="tooltip-row"><span>COMM</span><span>C${n.community}</span></div>
+      <div class="tooltip-row"><span>SCORE</span><span style="color:${n.isAnomaly?'#ff2e63':'#3dd68c'}">${n.anomalyScore.toFixed(2)}</span></div>`;
+    this.updateTooltipPos(e);
+  }
+  updateTooltipPos(e){
+    const tip=document.getElementById('node-tooltip');
+    const r=this.canvas.getBoundingClientRect();
+    tip.style.left=Math.min(e.clientX-r.left+12,this.W-180)+'px';
+    tip.style.top=Math.min(e.clientY-r.top+12,this.H-140)+'px';
+  }
+  hideTooltip(){ document.getElementById('node-tooltip').style.display='none'; }
+  tick(){
+    this.animTime+=0.016;
+    const nodes=this.graph.nodes, edges=this.graph.edges, k=60;
+    for (let i=0;i<nodes.length;i++){
+      for (let j=i+1;j<nodes.length;j++){
+        const a=nodes[i],b=nodes[j];
+        let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
+        if (d2<1) d2=1;
+        const d=Math.sqrt(d2),f=800/d2,fx=(dx/d)*f,fy=(dy/d)*f;
+        a.vx-=fx; a.vy-=fy; b.vx+=fx; b.vy+=fy;
+      }
+    }
+    for (const e of edges){
+      const a=nodes[e.a],b=nodes[e.b];
+      let dx=b.x-a.x,dy=b.y-a.y;
+      const d=Math.max(0.1,Math.sqrt(dx*dx+dy*dy));
+      const f=(d-k)*0.04,fx=(dx/d)*f,fy=(dy/d)*f;
+      a.vx+=fx; a.vy+=fy; b.vx-=fx; b.vy-=fy;
+    }
+    for (const n of nodes){
+      n.vx+=(this.W/2-n.x)*0.002; n.vy+=(this.H/2-n.y)*0.002;
+      n.vx*=0.82; n.vy*=0.82;
+      if (n!==this.dragNode){ n.x+=n.vx; n.y+=n.vy; }
+      const r=this.nodeRadius(n);
+      n.x=Math.max(r+5,Math.min(this.W-r-5,n.x));
+      n.y=Math.max(r+5,Math.min(this.H-r-5,n.y));
+    }
+  }
+  draw(){
+    const ctx=this.ctx;
+    ctx.clearRect(0,0,this.W,this.H);
+    for (const e of this.graph.edges){
+      const a=this.graph.nodes[e.a],b=this.graph.nodes[e.b];
+      const isPath=this.pathSet.includes(e.a)&&this.pathSet.includes(e.b)&&(Math.abs(this.pathSet.indexOf(e.a)-this.pathSet.indexOf(e.b))===1);
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      if (isPath){ ctx.strokeStyle='#ffd23f'; ctx.lineWidth=2.5; ctx.shadowColor='#ffd23f'; ctx.shadowBlur=8; }
+      else if (this.visitedSet.has(e.a)&&this.visitedSet.has(e.b)){ ctx.strokeStyle='rgba(0,217,255,0.4)'; ctx.lineWidth=1.2; ctx.shadowBlur=0; }
+      else { ctx.strokeStyle='rgba(120,120,160,0.15)'; ctx.lineWidth=1; ctx.shadowBlur=0; }
+      ctx.stroke();
+    }
+    ctx.shadowBlur=0;
+    if (this.pathSet.length>1){
+      for (let i=0;i<this.pathSet.length-1;i++){
+        const a=this.graph.nodes[this.pathSet[i]], b=this.graph.nodes[this.pathSet[i+1]];
+        const t=(this.animTime*0.5)%1;
+        const px=a.x+(b.x-a.x)*t, py=a.y+(b.y-a.y)*t;
+        ctx.fillStyle='#fff'; ctx.shadowColor='#ffd23f'; ctx.shadowBlur=12;
+        ctx.beginPath(); ctx.arc(px,py,3,0,Math.PI*2); ctx.fill();
+        ctx.shadowBlur=0;
+      }
+    }
+    for (const n of this.graph.nodes){
+      const r=this.nodeRadius(n), color=this.nodeColor(n);
+      const isHover=n===this.hoverNode, isSel=n===this.selectedNode;
+      if (n.isAnomaly||this.pathSet.includes(n.id)||isSel){
+        const pulse=0.7+Math.sin(this.animTime*4)*0.3;
+        ctx.shadowColor=color; ctx.shadowBlur=18*pulse;
+      }
+      if (isSel){
+        ctx.beginPath(); ctx.arc(n.x,n.y,r+6,0,Math.PI*2);
+        ctx.strokeStyle='#ff6b1a'; ctx.lineWidth=1.5; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.beginPath(); ctx.arc(n.x,n.y,r,0,Math.PI*2);
+      const grad=ctx.createRadialGradient(n.x-r*0.3,n.y-r*0.3,0,n.x,n.y,r);
+      grad.addColorStop(0,color); grad.addColorStop(1,this.darken(color,0.5));
+      ctx.fillStyle=grad; ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.strokeStyle=isHover?'#fff':this.lighten(color,0.3);
+      ctx.lineWidth=isHover?2:1; ctx.stroke();
+      if (n.isAnomaly){
+        ctx.fillStyle='#fff'; ctx.font='bold 9px JetBrains Mono';
+        ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('!',n.x,n.y);
+      }
+      if (n.quarantined){
+        ctx.fillStyle='#fff'; ctx.font='bold 8px JetBrains Mono';
+        ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('×',n.x,n.y);
+      }
+      if (isHover||n.degree>6||this.pathSet.includes(n.id)){
+        ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.font='9px JetBrains Mono';
+        ctx.textAlign='center'; ctx.fillText(n.label,n.x,n.y-r-6);
+      }
+    }
+  }
+  lighten(hex,amt){const c=this.hexToRgb(hex);return `rgb(${Math.min(255,c.r+255*amt)|0},${Math.min(255,c.g+255*amt)|0},${Math.min(255,c.b+255*amt)|0})`;}
+  darken(hex,amt){const c=this.hexToRgb(hex);return `rgb(${Math.max(0,c.r*(1-amt))|0},${Math.max(0,c.g*(1-amt))|0},${Math.max(0,c.b*(1-amt))|0})`;}
+  hexToRgb(hex){if(hex.startsWith('rgb')){const m=hex.match(/\d+/g);return{r:+m[0],g:+m[1],b:+m[2]};}const h=hex.replace('#','');return{r:parseInt(h.substr(0,2),16),g:parseInt(h.substr(2,2),16),b:parseInt(h.substr(4,2),16)};}
+}
+
+/* ============================================================
+   SIMULATOR RENDERER
+   ============================================================ */
+class SimRenderer {
+  constructor(canvas,graph){
+    this.canvas=canvas; this.ctx=canvas.getContext('2d'); this.graph=graph;
+    this.steps=[]; this.curStep=-1; this.currentPath=[]; this.visitedSet=new Set();
+    this.activeNodes=new Set(); this.queue=[]; this.algo='bfs';
+    this.resize(); addEventListener('resize',()=>this.resize());
+  }
+  resize(){
+    const dpr=window.devicePixelRatio||1;
+    const rect=this.canvas.getBoundingClientRect();
+    this.canvas.width=rect.width*dpr; this.canvas.height=rect.height*dpr;
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this.W=rect.width; this.H=rect.height;
+  }
+  setGraph(graph){
+    this.graph=graph;
+    const cx=this.W/2, cy=this.H/2, R=Math.min(this.W,this.H)*0.38;
+    for (let i=0;i<graph.nodes.length;i++){
+      const a=(i/graph.size())*Math.PI*2;
+      graph.nodes[i].simX=cx+Math.cos(a)*R;
+      graph.nodes[i].simY=cy+Math.sin(a)*R;
+    }
+    this.reset();
+  }
+  reset(){
+    this.curStep=-1; this.currentPath=[]; this.visitedSet=new Set();
+    this.activeNodes=new Set(); this.queue=[];
+    this.update();
+  }
+  loadSteps(result){
+    this.steps=result.steps;
+    this.reset();
+    this.update();
+  }
+  step(n){
+    if (this.steps.length===0) return;
+    this.curStep=Math.max(0,Math.min(this.steps.length-1,n));
+    const cumulative={visited:new Set(),queue:[],stack:[],path:[],activeNode:null};
+    for (let i=0;i<=this.curStep;i++){
+      const s=this.steps[i];
+      if (s.visited) s.visited.forEach(v=>cumulative.visited.add(v));
+      if (s.queue) cumulative.queue=[...s.queue];
+      if (s.stack) cumulative.stack=[...s.stack];
+      if (s.path) cumulative.path=[...s.path];
+      if (s.node!==null&&s.node!==undefined) cumulative.activeNode=s.node;
+    }
+    this.visitedSet=cumulative.visited;
+    this.queue=cumulative.queue.length?cumulative.queue:cumulative.stack;
+    this.currentPath=cumulative.path;
+    this.activeNodes=new Set(cumulative.activeNode!==null?[cumulative.activeNode]:[]);
+    this.update();
+  }
+  next(){ if (this.curStep<this.steps.length-1){ this.step(this.curStep+1); return true; } return false; }
+  prev(){ if (this.curStep>0){ this.step(this.curStep-1); return true; } return false; }
+  update(){
+    const s=this.curStep>=0?this.steps[this.curStep]:null;
+    const desc=s?s.desc:'Select algorithm and press Play';
+    document.getElementById('sim-step-desc').textContent=desc;
+    document.getElementById('sim-step-num').textContent=Math.max(0,this.curStep+1);
+    document.getElementById('sim-step-total').textContent=this.steps.length;
+    const qList=document.getElementById('sim-queue-list');
+    if (!this.queue || this.queue.length===0){ qList.innerHTML='<div style="color:var(--muted-2);">— empty —</div>'; }
+    else {
+      qList.innerHTML=this.queue.map(q=>{
+        const id = typeof q==='object'?q.id:q;
+        const isCurr = this.activeNodes.has(id);
+        const label = this.graph.nodes[id].label;
+        return `<div class="queue-item ${isCurr?'current':''}">${label}</div>`;
+      }).join('');
+    }
+  }
+  draw(){
+    const ctx=this.ctx;
+    ctx.clearRect(0,0,this.W,this.H);
+    for (const e of this.graph.edges){
+      const a=this.graph.nodes[e.a],b=this.graph.nodes[e.b];
+      const isPath=this.currentPath.includes(e.a)&&this.currentPath.includes(e.b)&&(Math.abs(this.currentPath.indexOf(e.a)-this.currentPath.indexOf(e.b))===1);
+      ctx.beginPath(); ctx.moveTo(a.simX,a.simY); ctx.lineTo(b.simX,b.simY);
+      if (isPath){ ctx.strokeStyle='#ffd23f'; ctx.lineWidth=2.5; ctx.shadowColor='#ffd23f'; ctx.shadowBlur=10; }
+      else if (this.visitedSet.has(e.a)&&this.visitedSet.has(e.b)){ ctx.strokeStyle='rgba(0,217,255,0.35)'; ctx.lineWidth=1.2; ctx.shadowBlur=0; }
+      else { ctx.strokeStyle='rgba(120,120,160,0.12)'; ctx.lineWidth=1; ctx.shadowBlur=0; }
+      ctx.stroke();
+    }
+    ctx.shadowBlur=0;
+    for (const n of this.graph.nodes){
+      const r=14;
+      let color='#3dd68c';
+      if (this.currentPath.includes(n.id)) color='#ffd23f';
+      else if (this.activeNodes.has(n.id)) color='#ff6b1a';
+      else if (this.visitedSet.has(n.id)) color='#00d9ff';
+      if (this.activeNodes.has(n.id)){
+        const pulse=0.7+Math.sin(Date.now()*0.008)*0.3;
+        ctx.shadowColor=color; ctx.shadowBlur=20*pulse;
+      } else if (this.currentPath.includes(n.id)){
+        ctx.shadowColor=color; ctx.shadowBlur=12;
+      }
+      ctx.beginPath(); ctx.arc(n.simX,n.simY,r,0,Math.PI*2);
+      const grad=ctx.createRadialGradient(n.simX-r*0.3,n.simY-r*0.3,0,n.simX,n.simY,r);
+      grad.addColorStop(0,color); grad.addColorStop(1,this.darken(color,0.5));
+      ctx.fillStyle=grad; ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.strokeStyle=this.lighten(color,0.3); ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.font='bold 9px JetBrains Mono';
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(n.id,n.simX,n.simY);
+    }
+  }
+  lighten(hex,amt){const c=this.hexToRgb(hex);return `rgb(${Math.min(255,c.r+255*amt)|0},${Math.min(255,c.g+255*amt)|0},${Math.min(255,c.b+255*amt)|0})`;}
+  darken(hex,amt){const c=this.hexToRgb(hex);return `rgb(${Math.max(0,c.r*(1-amt))|0},${Math.max(0,c.g*(1-amt))|0},${Math.max(0,c.b*(1-amt))|0})`;}
+  hexToRgb(hex){if(hex.startsWith('rgb')){const m=hex.match(/\d+/g);return{r:+m[0],g:+m[1],b:+m[2]};}const h=hex.replace('#','');return{r:parseInt(h.substr(0,2),16),g:parseInt(h.substr(2,2),16),b:parseInt(h.substr(4,2),16)};}
+}
+
+/* ============================================================
+   APP STATE
+   ============================================================ */
+let graph = generateNetwork('random');
+let renderer, simRenderer;
+let currentTopology='random';
+let distChart;
+let simPlaying=false, simTimer=null;
+let investigationTarget=null;
+let trafficTimer=null;
+let trafficPackets=[];
+let quarantinedCount=0, clearedCount=0, casesOpened=0;
+let activityLog={algo:[],anom:[],comm:[],sys:[]};
+
+function init(){
+  computeAllCentralities();
+  pagerank(graph);
+  louvain(graph);
+  renderer = new NetworkRenderer(document.getElementById('network-canvas'), graph);
+  simRenderer = new SimRenderer(document.getElementById('sim-canvas'), graph);
+  simRenderer.setGraph(graph);
+  populateNodeSelects();
+  populateSimSelects();
+  updateStats();
+  initChart();
+  bindControls();
+  bindTabs();
+  log('info','SYSTEM',`Network initialized: <span class="hi">${graph.size()} nodes</span>, <span class="hi">${graph.edgeCount()} edges</span>`);
+  log('ok','LOUVAIN',`Detected <span class="hi">${new Set(graph.nodes.map(n=>n.community)).size} communities</span>`);
+  pushActivity('sys','System Boot','All analytics engines online');
+  pushActivity('comm','Louvain Initial',`${new Set(graph.nodes.map(n=>n.community)).size} communities detected`);
+  function loop(){
+    renderer.tick(); renderer.draw();
+    simRenderer.draw();
+    requestAnimationFrame(loop);
+  }
+  loop();
+  setInterval(updateTime,1000); updateTime();
+  setInterval(updateFooterStats,2000);
+  startTrafficStream();
+}
+function computeAllCentralities(){
+  degreeCentrality(graph); betweennessCentrality(graph);
+  eigenvectorCentrality(graph); closenessCentrality(graph);
+}
+function populateNodeSelects(){
+  const src=document.getElementById('source-select'), tgt=document.getElementById('target-select');
+  src.innerHTML=''; tgt.innerHTML='';
+  for (const n of graph.nodes){
+    const o1=document.createElement('option'); o1.value=n.id; o1.textContent=n.label;
+    const o2=document.createElement('option'); o2.value=n.id; o2.textContent=n.label;
+    src.appendChild(o1); tgt.appendChild(o2);
+  }
+  const sorted=[...graph.nodes].sort((a,b)=>b.degree-a.degree);
+  src.value=sorted[0].id; tgt.value=sorted[sorted.length-1].id;
+}
+function populateSimSelects(){
+  const src=document.getElementById('sim-source'), tgt=document.getElementById('sim-target');
+  src.innerHTML=''; tgt.innerHTML='';
+  for (const n of graph.nodes){
+    const o1=document.createElement('option'); o1.value=n.id; o1.textContent=n.label;
+    const o2=document.createElement('option'); o2.value=n.id; o2.textContent=n.label;
+    src.appendChild(o1); tgt.appendChild(o2);
+  }
+  const sorted=[...graph.nodes].sort((a,b)=>b.degree-a.degree);
+  src.value=sorted[0].id; tgt.value=sorted[sorted.length-1].id;
+  loadSimAlgorithm();
+}
+function updateStats(){
+  document.getElementById('stat-nodes').textContent=graph.size();
+  document.getElementById('stat-edges').textContent=graph.edgeCount();
+  const commCount=new Set(graph.nodes.map(n=>n.community)).size;
+  document.getElementById('stat-comm').textContent=commCount;
+  const anomCount=graph.nodes.filter(n=>n.isAnomaly).length;
+  document.getElementById('stat-anom').textContent=anomCount;
+  const threatEl=document.getElementById('stat-threat');
+  if (anomCount>=6){threatEl.textContent='CRITICAL';threatEl.className='val danger';}
+  else if (anomCount>=3){threatEl.textContent='HIGH';threatEl.className='val accent';}
+  else if (anomCount>=1){threatEl.textContent='MED';threatEl.className='val';threatEl.style.color='var(--warning)';}
+  else {threatEl.textContent='LOW';threatEl.className='val success';}
+  updateMetrics();
+}
+function updateMetrics(){
+  let clusterSum=0;
+  for (const n of graph.nodes){
+    const nbs=graph.neighbors(n.id);
+    if (nbs.length<2) continue;
+    let links=0;
+    for (let i=0;i<nbs.length;i++) for (let j=i+1;j<nbs.length;j++) if (graph.adj.get(nbs[i]).includes(nbs[j])) links++;
+    clusterSum+=(2*links)/(nbs.length*(nbs.length-1));
+  }
+  const cluster=clusterSum/graph.size();
+  document.getElementById('m-cluster').textContent=cluster.toFixed(3);
+  document.getElementById('m-cluster-bar').style.width=(cluster*100)+'%';
+  const maxE=graph.size()*(graph.size()-1)/2;
+  const density=graph.edgeCount()/maxE;
+  document.getElementById('m-density').textContent=density.toFixed(3);
+  document.getElementById('m-density-bar').style.width=(density*100*4)+'%';
+  let pathSum=0,pathCount=0;
+  const sample=graph.nodes.slice(0,Math.min(15,graph.size()));
+  for (const s of sample){
+    const dist=new Map();
+    for (const n of graph.nodes) dist.set(n.id,Infinity);
+    dist.set(s.id,0);
+    const pq=[{id:s.id,d:0}];
+    while (pq.length){
+      pq.sort((a,b)=>a.d-b.d);
+      const {id:cur}=pq.shift();
+      for (const nb of graph.neighbors(cur)){
+        const nd=dist.get(cur)+1;
+        if (nd<dist.get(nb)){dist.set(nb,nd);pq.push({id:nb,d:nd});}
+      }
+    }
+    for (const [id,d] of dist) if (d<Infinity&&id!==s.id){pathSum+=d;pathCount++;}
+  }
+  document.getElementById('m-path').textContent=pathCount>0?(pathSum/pathCount).toFixed(2):'0.00';
+  const commResult=louvain(graph);
+  document.getElementById('m-modular').textContent=commResult.modularity.toFixed(3);
+  const sorted=[...graph.nodes].sort((a,b)=>b.degree-a.degree);
+  document.getElementById('m-hub').textContent=sorted[0].label;
+  document.getElementById('m-hub-desc').textContent=`Degree ${sorted[0].degree} · Comm ${sorted[0].community}`;
+  const anomRate=graph.nodes.filter(n=>n.isAnomaly).length/graph.size();
+  document.getElementById('m-anom-rate').textContent=(anomRate*100).toFixed(0)+'%';
+  document.getElementById('m-anom-bar').style.width=(anomRate*100*3)+'%';
+}
+function log(type,tag,msg){
+  const el=document.getElementById('algo-log');
+  const t=new Date().toLocaleTimeString('en-US',{hour12:false});
+  const entry=document.createElement('div');
+  entry.className='log-entry';
+  entry.innerHTML=`<span class="log-time">${t}</span><span class="log-type ${type}">${tag}</span><span class="log-msg">${msg}</span>`;
+  el.insertBefore(entry,el.firstChild);
+  while (el.children.length>100) el.removeChild(el.lastChild);
+  document.getElementById('log-count').textContent=el.children.length+' events';
+}
+function pushActivity(category,title,desc){
+  const item={title,desc,time:new Date()};
+  activityLog[category].unshift(item);
+  if (activityLog[category].length>30) activityLog[category].pop();
+  renderActivity();
+}
+function renderActivity(){
+  const cats=[['algo','act-algo'],['anom','act-anom'],['comm','act-comm'],['sys','act-sys']];
+  for (const [cat,id] of cats){
+    const el=document.getElementById(id);
+    if (activityLog[cat].length===0){
+      el.innerHTML=`<div style="text-align:center;color:var(--muted);padding:30px;font-family:'JetBrains Mono',monospace;font-size:11px;">No activity yet.</div>`;
+      continue;
+    }
+    el.innerHTML=activityLog[cat].map(item=>{
+      const icon=cat==='algo'?'A':cat==='anom'?'!':cat==='comm'?'C':'S';
+      const cls=cat;
+      const tm=item.time.toLocaleTimeString('en-US',{hour12:false});
+      return `<div class="act-item">
+        <div class="act-icon ${cls}">${icon}</div>
+        <div class="act-body"><div class="act-title">${item.title}</div><div class="act-desc">${item.desc}</div></div>
+        <div class="act-time">${tm}</div>
+      </div>`;
+    }).join('');
+  }
+}
+function toast(msg,type='info'){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className='toast '+(type==='success'?'success':type==='danger'?'danger':'');
+  t.innerHTML=`<span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(120%)';setTimeout(()=>t.remove(),300);},3000);
+}
+
+function bindTabs(){
+  document.querySelectorAll('.nav-tab').forEach(tab=>{
+    tab.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('section-'+tab.dataset.tab).classList.add('active');
+      setTimeout(()=>{ renderer.resize(); simRenderer.resize(); },50);
+    });
+  });
+}
+
+function bindControls(){
+  document.querySelectorAll('[data-algo]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      runPathAlgo(btn.dataset.algo);
+      document.querySelectorAll('[data-algo]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+  document.querySelectorAll('[data-cent]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const map={degree:'degree',between:'between',eigen:'eigen',close:'close'};
+      renderer.activeCentrality=map[btn.dataset.cent];
+      renderer.showCommunities=false;
+      document.querySelectorAll('[data-cent]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('net-mode').textContent=`CENTRALITY: ${btn.dataset.cent.toUpperCase()} — node size = score`;
+      log('algo','CENTRALITY',`Visualizing <span class="hi">${btn.dataset.cent}</span> centrality`);
+      pushActivity('algo',`Centrality: ${btn.dataset.cent}`,'Node radius scaled by centrality score');
+      updateChart();
+    });
+  });
+  document.getElementById('btn-louvain').addEventListener('click',()=>{
+    const result=louvain(graph);
+    renderer.activeCentrality=null; renderer.showCommunities=true;
+    document.querySelectorAll('[data-cent]').forEach(b=>b.classList.remove('active'));
+    document.getElementById('net-mode').textContent=`COMMUNITIES: ${result.communities} detected · Q=${result.modularity.toFixed(3)}`;
+    log('ok','LOUVAIN',`Detected <span class="hi">${result.communities} communities</span> · Q=<span class="hi">${result.modularity.toFixed(3)}</span>`);
+    pushActivity('comm','Louvain Execution',`${result.communities} communities · Q=${result.modularity.toFixed(3)}`);
+    toast(`Louvain: ${result.communities} communities (Q=${result.modularity.toFixed(3)})`,'success');
+    updateStats();
+  });
+  document.getElementById('btn-zscore').addEventListener('click',()=>{
+    const th=parseFloat(document.getElementById('threshold-slider').value);
+    zscoreAnomaly(graph,th);
+    const count=graph.nodes.filter(n=>n.isAnomaly).length;
+    log('warn','Z-SCORE',`σ=<span class="hi">${th}</span> · Flagged <span class="hi">${count}/${graph.size()}</span> nodes`);
+    pushActivity('anom','Z-Score Anomaly Detection',`${count} nodes flagged at σ=${th}`);
+    toast(`Z-Score: ${count} anomalies detected`,count>0?'danger':'success');
+    updateAnomalyList(); updateStats(); updateChart();
+  });
+  document.getElementById('btn-iforest').addEventListener('click',()=>{
+    log('algo','IFOREST','Building 50 isolation trees...');
+    setTimeout(()=>{
+      isolationForest(graph,50,16);
+      const count=graph.nodes.filter(n=>n.isAnomaly).length;
+      log('warn','IFOREST',`Flagged <span class="hi">${count}/${graph.size()}</span> nodes`);
+      pushActivity('anom','Isolation Forest',`${count} anomalies · 50 trees · score threshold 0.65`);
+      toast(`Isolation Forest: ${count} anomalies detected`,count>0?'danger':'success');
+      updateAnomalyList(); updateStats(); updateChart();
+    },100);
+  });
+  document.getElementById('threshold-slider').addEventListener('input',(e)=>{
+    document.getElementById('threshold-val').textContent=parseFloat(e.target.value).toFixed(1);
+  });
+  document.getElementById('btn-regen').addEventListener('click',()=>{
+    graph=generateNetwork(currentTopology);
+    computeAllCentralities(); pagerank(graph); louvain(graph);
+    renderer.setGraph(graph); simRenderer.setGraph(graph);
+    populateNodeSelects(); populateSimSelects();
+    updateStats(); updateChart(); updateAnomalyList();
+    log('info','SYSTEM',`Network regenerated · topology=<span class="hi">${currentTopology}</span>`);
+    pushActivity('sys','Network Regenerated',`Topology: ${currentTopology} · ${graph.size()} nodes`);
+    toast('Network regenerated','success');
+  });
+  document.getElementById('btn-reset').addEventListener('click',()=>{
+    for (const n of graph.nodes){n.isAnomaly=false;n.anomalyScore=0;n.quarantined=false;n.cleared=false;}
+    renderer.pathSet=[]; renderer.visitedSet=new Set();
+    renderer.activeAlgo=null; renderer.activeCentrality=null; renderer.showCommunities=false;
+    document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('[data-topo]').forEach(b=>{if(b.dataset.topo===currentTopology)b.classList.add('active');});
+    document.getElementById('net-mode').textContent='IDLE — drag nodes · click to select';
+    updateStats(); updateChart(); updateAnomalyList();
+    log('info','SYSTEM','State reset · all flags cleared');
+    pushActivity('sys','State Reset','All anomaly flags and selections cleared');
+    toast('Dashboard reset');
+  });
+  document.querySelectorAll('[data-topo]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      currentTopology=btn.dataset.topo;
+      document.querySelectorAll('[data-topo]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      graph=generateNetwork(currentTopology);
+      computeAllCentralities(); pagerank(graph); louvain(graph);
+      renderer.setGraph(graph); simRenderer.setGraph(graph);
+      populateNodeSelects(); populateSimSelects();
+      updateStats(); updateChart(); updateAnomalyList();
+      log('info','TOPOLOGY',`Switched to <span class="hi">${currentTopology}</span>`);
+      pushActivity('comm','Topology Changed',`New topology: ${currentTopology}`);
+    });
+  });
+  document.querySelectorAll('[data-sim]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('[data-sim]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      loadSimAlgorithm();
+    });
+  });
+  document.getElementById('sim-source').addEventListener('change',loadSimAlgorithm);
+  document.getElementById('sim-target').addEventListener('change',loadSimAlgorithm);
+  document.getElementById('sim-speed').addEventListener('input',(e)=>{
+    document.getElementById('sim-speed-val').textContent=e.target.value+'ms';
+    if (simTimer){ clearInterval(simTimer); startSimTimer(); }
+  });
+  document.getElementById('sim-play').addEventListener('click',()=>{
+    if (simPlaying){ stopSim(); } else { startSim(); }
+  });
+  document.getElementById('sim-next').addEventListener('click',()=>{
+    stopSim();
+    if (!simRenderer.next()) toast('Reached end of algorithm');
+  });
+  document.getElementById('sim-prev').addEventListener('click',()=>{
+    stopSim();
+    if (!simRenderer.prev()) toast('Already at start');
+  });
+  document.getElementById('sim-reset').addEventListener('click',()=>{
+    stopSim(); simRenderer.reset(); simRenderer.update();
+  });
+  document.getElementById('btn-quarantine').addEventListener('click',()=>{
+    if (!investigationTarget){ toast('No target selected','danger'); return; }
+    if (investigationTarget.quarantined){ toast('Already quarantined','danger'); return; }
+    investigationTarget.quarantined=true;
+    quarantinedCount++; casesOpened++;
+    document.getElementById('inv-quarantined').textContent=quarantinedCount;
+    document.getElementById('inv-open').textContent=casesOpened;
+    log('warn','QUARANTINE',`Node <span class="hi">${investigationTarget.label}</span> quarantined`);
+    pushActivity('anom','Node Quarantined',`${investigationTarget.label} isolated · score ${investigationTarget.anomalyScore.toFixed(2)}`);
+    toast(`${investigationTarget.label} quarantined`,'danger');
+    updateAnomalyList();
+  });
+  document.getElementById('btn-clear').addEventListener('click',()=>{
+    if (!investigationTarget){ toast('No target selected','danger'); return; }
+    if (investigationTarget.cleared){ toast('Already cleared','danger'); return; }
+    investigationTarget.cleared=true; investigationTarget.isAnomaly=false;
+    clearedCount++;
+    document.getElementById('inv-cleared').textContent=clearedCount;
+    log('ok','CLEAR',`Node <span class="hi">${investigationTarget.label}</span> marked safe`);
+    pushActivity('anom','Node Cleared',`${investigationTarget.label} marked as safe`);
+    toast(`${investigationTarget.label} marked safe`,'success');
+    updateAnomalyList(); updateStats();
+  });
+}
+
+function runPathAlgo(algo){
+  const src=parseInt(document.getElementById('source-select').value);
+  const tgt=parseInt(document.getElementById('target-select').value);
+  if (src===tgt){toast('Source and target must differ','danger');return;}
+  let result;
+  const names={bfs:'BFS',dfs:'DFS',dijkstra:'DIJKSTRA'};
+  if (algo==='bfs') result=bfs(graph,src,tgt);
+  else if (algo==='dfs') result=dfs(graph,src,tgt);
+  else result=dijkstra(graph,src,tgt);
+  renderer.activeAlgo=algo; renderer.activeCentrality=null;
+  renderer.pathSet=[]; renderer.visitedSet=new Set();
+  const visited=result.visited;
+  let i=0;
+  const interval=setInterval(()=>{
+    if (i>=visited.length){
+      clearInterval(interval);
+      renderer.pathSet=result.found?result.path:[];
+      const pathStr=result.path.map(id=>graph.nodes[id].label).join(' → ');
+      const extra=algo==='dijkstra'&&result.distance!==undefined?` · dist=<span class="hi">${result.distance.toFixed(2)}</span>`:'';
+      if (result.found){
+        log('ok',names[algo],`Path: <span class="hi">${pathStr}</span>${extra}`);
+        pushActivity('algo',`${names[algo]} Path Found`,`${result.path.length} hops · ${visited.length} nodes visited`);
+        toast(`${names[algo]}: ${result.path.length} hops`,'success');
+      } else {
+        log('err',names[algo],`No path between selected nodes`);
+        pushActivity('algo',`${names[algo]} No Path`,`Target unreachable from source`);
+        toast(`${names[algo]}: no path found`,'danger');
+      }
+      return;
+    }
+    renderer.visitedSet.add(visited[i]);
+    document.getElementById('info-algo').textContent=names[algo];
+    document.getElementById('info-state').textContent='TRAVERSING';
+    document.getElementById('info-steps').textContent=i+1;
+    document.getElementById('info-visited').textContent=renderer.visitedSet.size;
+    document.getElementById('info-result').textContent='IN PROGRESS';
+    i++;
+  },40);
+  log('algo',names[algo],`Started <span class="hi">${graph.nodes[src].label}</span> → <span class="hi">${graph.nodes[tgt].label}</span>`);
+  document.getElementById('net-mode').textContent=`RUNNING ${names[algo]} — animating traversal`;
+}
+
+function loadSimAlgorithm(){
+  const algo=document.querySelector('[data-sim].active').dataset.sim;
+  const src=parseInt(document.getElementById('sim-source').value);
+  const tgt=parseInt(document.getElementById('sim-target').value);
+  if (src===tgt){toast('Source and target must differ','danger');return;}
+  let result;
+  if (algo==='bfs'){result=bfs(graph,src,tgt); simRenderer.algo='bfs';}
+  else if (algo==='dfs'){result=dfs(graph,src,tgt); simRenderer.algo='dfs';}
+  else {result=dijkstra(graph,src,tgt); simRenderer.algo='dijkstra';}
+  simRenderer.loadSteps(result);
+  const explain={
+    bfs:{title:'Breadth-First Search',desc:'<p>Explores nodes layer by layer from the source, visiting all neighbors before moving deeper. Uses a <strong>Queue (FIFO)</strong>.</p><p>Guarantees <strong>shortest path in unweighted graphs</strong> by number of edges.</p><p><code>queue.push(neighbors) → queue.shift(current)</code></p>',time:'O(V+E)',space:'O(V)'},
+    dfs:{title:'Depth-First Search',desc:'<p>Explores as deep as possible along each branch before backtracking. Uses a <strong>Stack (LIFO)</strong>.</p><p>Does NOT guarantee shortest path, but uses less memory in deep graphs.</p><p><code>stack.push(neighbors) → stack.pop(current)</code></p>',time:'O(V+E)',space:'O(V)'},
+    dijkstra:{title:"Dijkstra's Algorithm",desc:'<p>Finds the <strong>shortest weighted path</strong> using a priority queue. Greedily extracts the minimum-distance node.</p><p>Relaxes all neighbors: <code>if d[u]+w &lt; d[v]: update d[v]</code></p><p>Requires <strong>non-negative weights</strong>.</p>',time:'O((V+E) log V)',space:'O(V)'}
+  };
+  const e=explain[algo];
+  document.getElementById('algo-explain').innerHTML=`<h4>${e.title}</h4>${e.desc}<div class="complexity-grid"><div class="complexity-cell"><div class="lbl">Time</div><div class="val">${e.time}</div></div><div class="complexity-cell"><div class="lbl">Space</div><div class="val">${e.space}</div></div></div>`;
+  document.getElementById('sim-queue-title').textContent = algo==='dfs'?'Stack (LIFO)':'Queue (FIFO)';
+}
+function startSim(){
+  if (simRenderer.steps.length===0){toast('No algorithm loaded','danger');return;}
+  if (simRenderer.curStep>=simRenderer.steps.length-1) simRenderer.reset();
+  simPlaying=true;
+  document.getElementById('sim-play').textContent='❚❚ PAUSE';
+  startSimTimer();
+}
+function startSimTimer(){
+  const speed=parseInt(document.getElementById('sim-speed').value);
+  simTimer=setInterval(()=>{
+    if (!simRenderer.next()){ stopSim(); toast('Algorithm complete','success'); }
+  },speed);
+}
+function stopSim(){
+  simPlaying=false;
+  document.getElementById('sim-play').textContent='▶ PLAY';
+  if (simTimer){clearInterval(simTimer);simTimer=null;}
+}
+
+function updateAnomalyList(){
+  const list=document.getElementById('anomaly-list');
+  const anomalies=graph.nodes.filter(n=>n.isAnomaly).sort((a,b)=>b.anomalyScore-a.anomalyScore);
+  document.getElementById('anom-count').textContent=anomalies.length+' flagged';
+  if (anomalies.length===0){
+    list.innerHTML=`<div style="text-align:center;color:var(--muted);padding:30px 0;font-family:'JetBrains Mono',monospace;font-size:11px;">No anomalies detected. Run Z-Score or Isolation Forest.</div>`;
+    return;
+  }
+  list.innerHTML=anomalies.map(n=>{
+    const s=n.anomalyScore;
+    const sev=s>2.5?'high':s>1.5?'med':'low';
+    const lbl=sev==='high'?'CRIT':sev==='med'?'WARN':'LOW';
+    const qFlag=n.quarantined?' · Q':n.cleared?' · C':'';
+    return `<div class="anomaly-item ${sev}" data-node="${n.id}">
+      <div class="anomaly-sev ${sev}"></div>
+      <div><div class="anomaly-node">${n.label}${qFlag}</div><div class="anomaly-type">DEG=${n.degree} · C${n.community}</div></div>
+      <div class="anomaly-type">${lbl}</div>
+      <div class="anomaly-score">${s.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.anomaly-item').forEach(item=>{
+    item.addEventListener('click',()=>{
+      const id=parseInt(item.dataset.node);
+      openInvestigation(graph.nodes[id]);
+    });
+  });
+}
+
+function openInvestigation(node){
+  investigationTarget=node;
+  document.getElementById('invest-target').textContent=node.label;
+  document.getElementById('invest-score').textContent=node.anomalyScore.toFixed(2);
+  document.getElementById('invest-comm').textContent='C'+node.community;
+  document.getElementById('invest-degree').textContent=node.degree;
+  document.getElementById('invest-pr').textContent=(node.pagerank||0).toFixed(3);
+  const threat=Math.min(100,node.anomalyScore*30);
+  document.getElementById('threat-fill').style.width=threat+'%';
+  const evidence=[];
+  if (node.features.traffic>120) evidence.push(`<strong>High traffic volume:</strong> ${node.features.traffic.toFixed(0)} units (avg ~50)`);
+  if (node.features.dataSize>1200) evidence.push(`<strong>Large data transfers:</strong> ${node.features.dataSize.toFixed(0)} MB`);
+  if (node.features.freq>60) evidence.push(`<strong>High frequency bursts:</strong> ${node.features.freq.toFixed(0)} Hz`);
+  if (node.degree>8) evidence.push(`<strong>Hub position:</strong> ${node.degree} connections (high degree centrality)`);
+  if (node.between_norm>0.5) evidence.push(`<strong>Critical bridge:</strong> betweenness ${(node.between_norm*100).toFixed(0)}% of max`);
+  if (node.eigen_norm>0.7) evidence.push(`<strong>Influential node:</strong> eigenvector ${(node.eigen_norm*100).toFixed(0)}% of max`);
+  if (evidence.length===0) evidence.push('No strong anomaly indicators — node appears nominal.');
+  document.getElementById('evidence-list').innerHTML=evidence.map(e=>`<div class="evidence-item">${e}</div>`).join('');
+  renderer.selectedNode=node;
+  toast(`Investigating ${node.label}`);
+  document.querySelector('[data-tab="lab"]').click();
+}
+
+function startTrafficStream(){
+  const stream=document.getElementById('traffic-stream');
+  stream.innerHTML='';
+  trafficPackets=[];
+  function genPacket(){
+    const srcNode=graph.nodes[Math.floor(Math.random()*graph.size())];
+    const tgtNode=graph.nodes[Math.floor(Math.random()*graph.size())];
+    const payloads=[
+      'TCP SYN 0x4d2a', 'UDP payload 256B', 'HTTP GET /admin', 'TLS handshake',
+      'DNS query darknet.io', 'ICMP echo req', 'SSH brute attempt',
+      'BTC tx broadcast', 'TOR circuit establish', 'Malware C2 beacon',
+      'XMR pool submit', 'Encrypted blob 4KB', 'Botnet heartbeat',
+      'SQL injection probe', 'Port scan 22-80', 'DGA domain lookup',
+      'Mirai C2 connect', 'Ransomware key exch', 'Phishing redirect'
+    ];
+    const isMalicious=Math.random()<0.15 || srcNode.isAnomaly;
+    const p=payloads[Math.floor(Math.random()*payloads.length)];
+    const ts=new Date().toLocaleTimeString('en-US',{hour12:false});
+    const pkt={ts,src:srcNode.label,tgt:tgtNode.label,payload:p,flag:isMalicious?'danger':'ok'};
+    trafficPackets.unshift(pkt);
+    if (trafficPackets.length>50) trafficPackets.pop();
+    renderTraffic();
+    document.getElementById('traffic-count').textContent=trafficPackets.length+' packets captured';
+  }
+  function renderTraffic(){
+    stream.innerHTML=trafficPackets.map(p=>{
+      const cls=p.flag==='danger'?'flagged':'';
+      const flagCls=p.flag==='danger'?'danger':'ok';
+      const flagLbl=p.flag==='danger'?'FLAG':'OK';
+      return `<div class="traffic-row ${cls}">
+        <span class="traffic-ts">${p.ts}</span>
+        <span class="traffic-src">${p.src}</span>
+        <span class="traffic-dst">${p.tgt}</span>
+        <span class="traffic-payload">${p.payload}</span>
+        <span class="traffic-flag ${flagCls}">${flagLbl}</span>
+      </div>`;
+    }).join('');
+  }
+  if (trafficTimer) clearInterval(trafficTimer);
+  trafficTimer=setInterval(genPacket,800);
+  genPacket();
+}
+
+function initChart(){
+  const ctx=document.getElementById('dist-chart').getContext('2d');
+  distChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:['0-0.2','0.2-0.4','0.4-0.6','0.6-0.8','0.8-1.0'],
+      datasets:[
+        {label:'Degree',data:[0,0,0,0,0],backgroundColor:'#ff6b1a',borderColor:'#ff6b1a',borderWidth:1},
+        {label:'Between',data:[0,0,0,0,0],backgroundColor:'#ff2e63',borderColor:'#ff2e63',borderWidth:1},
+        {label:'Eigen',data:[0,0,0,0,0],backgroundColor:'#00d9ff',borderColor:'#00d9ff',borderWidth:1},
+        {label:'Closen',data:[0,0,0,0,0],backgroundColor:'#3dd68c',borderColor:'#3dd68c',borderWidth:1}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#7a7a8f',font:{family:'JetBrains Mono',size:9},boxWidth:8}}},
+      scales:{
+        x:{ticks:{color:'#7a7a8f',font:{family:'JetBrains Mono',size:9}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#7a7a8f',font:{family:'JetBrains Mono',size:9}},grid:{color:'rgba(255,255,255,0.04)'}}
+      }}
+  });
+  updateChart();
+}
+function updateChart(){
+  if (!distChart) return;
+  const b=[0,0,0,0,0],bB=[0,0,0,0,0],bE=[0,0,0,0,0],bC=[0,0,0,0,0];
+  for (const n of graph.nodes){
+    b[Math.min(4,Math.floor((n.degree_norm||0)*5))]++;
+    bB[Math.min(4,Math.floor((n.between_norm||0)*5))]++;
+    bE[Math.min(4,Math.floor((n.eigen_norm||0)*5))]++;
+    bC[Math.min(4,Math.floor((n.close_norm||0)*5))]++;
+  }
+  distChart.data.datasets[0].data=b;
+  distChart.data.datasets[1].data=bB;
+  distChart.data.datasets[2].data=bE;
+  distChart.data.datasets[3].data=bC;
+  distChart.update();
+}
+function updateTime(){document.getElementById('sys-time').textContent=new Date().toLocaleTimeString('en-US',{hour12:false});}
+function updateFooterStats(){
+  document.getElementById('f-cpu').textContent=(8+Math.floor(Math.random()*20))+'%';
+  document.getElementById('f-mem').textContent=(280+Math.floor(Math.random()*120))+'MB';
+  document.getElementById('f-fps').textContent=(58+Math.floor(Math.random()*4));
+  document.getElementById('f-lat').textContent=(1+Math.floor(Math.random()*6))+'ms';
+}
+
+// Boot the application
+init();
+</script>
+
+</body>
+</html>
